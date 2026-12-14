@@ -1,0 +1,8 @@
+// Each job covers one inclusive range.
+int first = int(arg(0));
+int last = int(arg(1));
+int subtotal = 0;
+for (int i = first; i <= last; i++) {
+    subtotal = subtotal + i;
+}
+print(subtotal);

@@ -1,23 +1,29 @@
-cmake_minimum_required(VERSION 3.13)
-#project name
-project(LinkedProcess)
-
-#head file path
-INCLUDE_DIRECTORIES(
-    src/include
-)
-
-#source directory 
-aux_source_directory(src DIR_SRCS)
-
-#set environment variable
-set(SRC
-    ${DIR_SRCS}
-)
-#set extern libraries
-set(LIBRARIES
-
-)
-add_library(linked ${DIR_SRCS})
-#add link library
-target_link_libraries(linked ${LIBRARIES})
+cmake_minimum_required(VERSION 3.15)
+project(LinkedProcess VERSION 1.0 LANGUAGES C)
+add_library(linked SHARED src/Block.c src/Pipeline.c src/Street.c src/Distribute.c)
+target_include_directories(linked PUBLIC src/include)
+set_target_properties(linked PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES WINDOWS_EXPORT_ALL_SYMBOLS YES OUTPUT_NAME linkedprocess)
+if(NOT MSVC)
+  target_compile_options(linked PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(pipeline_test tests/pipeline.c)
+  target_link_libraries(pipeline_test PRIVATE linked)
+  add_test(NAME pipeline COMMAND pipeline_test)
+  find_package(Python3 3.9 COMPONENTS Interpreter REQUIRED)
+  set(LINKED_INTERPRETER "" CACHE FILEPATH "Linked interpreter used in end-to-end tests")
+  add_test(NAME network COMMAND ${CMAKE_COMMAND} -E env "LP_LIBRARY=$<TARGET_FILE:linked>"
+    "LP_INTERPRETER=${LINKED_INTERPRETER}" "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/network.py" -v)
+  if(LINKED_INTERPRETER)
+    add_test(NAME two_process_demo COMMAND ${CMAKE_COMMAND} -E env "LP_LIBRARY=$<TARGET_FILE:linked>"
+      "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/demo.py" "${LINKED_INTERPRETER}")
+  endif()
+endif()
+install(TARGETS linked RUNTIME DESTINATION bin LIBRARY DESTINATION bin ARCHIVE DESTINATION lib)
+install(FILES lp.py demo.py DESTINATION bin)
+install(DIRECTORY examples DESTINATION bin)
+install(DIRECTORY src/include/ DESTINATION include/linkedprocess)
+install(FILES README.md DESTINATION share/LinkedProcess)
+install(FILES tests/pipeline.c DESTINATION share/LinkedProcess/tests)
+install(DIRECTORY examples DESTINATION share/LinkedProcess)
